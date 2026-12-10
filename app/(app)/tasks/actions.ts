@@ -20,7 +20,7 @@ import { STAGE_LABELS } from "@/lib/tasks/constants";
 import { FILE_SLOTS, FILE_SLOT_LABELS, FILE_SLOT_OWNER, canSetFile, isDriveUrl } from "@/lib/tasks/files";
 import { ACTOR_LABELS } from "@/lib/tasks/workflow";
 import { todayInIndia } from "@/lib/tasks/dates";
-import type { DocumentSnapshot } from "firebase-admin/firestore";
+import type { DocumentSnapshot, WriteBatch } from "firebase-admin/firestore";
 
 export type FormResult = { ok: true; message: string } | { ok: false; error: string } | null;
 
@@ -54,9 +54,13 @@ async function readTaskForm(formData: FormData) {
     [editorId, JOB_ROLES.editor, "editor"],
     [publisherId, JOB_ROLES.publisher, "publisher"],
   ];
-  for (const [uid, roles, job] of picks) {
-    if (!uid) continue;
-    const person = await adminDb.collection("users").doc(uid).get();
+  // Read everyone picked in one round trip instead of one read per person.
+  const chosen = picks.filter(([uid]) => uid);
+  const snaps = chosen.length
+    ? await adminDb.getAll(...chosen.map(([uid]) => adminDb.collection("users").doc(uid!)))
+    : [];
+  for (const [i, [, roles, job]] of chosen.entries()) {
+    const person = snaps[i];
     if (!person.exists || person.get("disabled") === true || !roles.includes(person.get("role"))) {
       return { error: `The chosen ${job} can't do that job. Pick someone else.` };
     }
@@ -88,7 +92,9 @@ export async function createTask(_previous: FormResult, formData: FormData): Pro
   const result = await readTaskForm(formData);
   if ("error" in result) return { ok: false, error: result.error! };
 
-  const ref = await adminDb.collection("tasks").add({
+  const ref = adminDb.collection("tasks").doc();
+  const batch = adminDb.batch(); // the task and its first history entry in one write
+  batch.create(ref, {
     ...result.data,
     stage: "script", // every task starts here
     editingStatus: "begin",
@@ -96,8 +102,8 @@ export async function createTask(_previous: FormResult, formData: FormData): Pro
     createdAt: FieldValue.serverTimestamp(),
     updatedAt: FieldValue.serverTimestamp(),
   });
-
-  await logActivity(ref.id, admin, { type: "created" });
+  logActivity(batch, ref.id, admin, { type: "created" });
+  await batch.commit();
   redirect(`/tasks/${ref.id}`); // stops here and opens the task
 }
 
@@ -112,15 +118,17 @@ export async function updateTask(
   if ("error" in result) return { ok: false, error: result.error! };
 
   try {
-    await adminDb.collection("tasks").doc(taskId).update({
+    const batch = adminDb.batch(); // update fails (and nothing is logged) if the task is gone
+    batch.update(adminDb.collection("tasks").doc(taskId), {
       ...result.data,
       updatedAt: FieldValue.serverTimestamp(),
     });
+    logActivity(batch, taskId, admin, { type: "edited" });
+    await batch.commit();
   } catch {
     return { ok: false, error: "This task no longer exists." };
   }
 
-  await logActivity(taskId, admin, { type: "edited" });
   refresh();
   return { ok: true, message: "Saved." };
 }
@@ -142,8 +150,10 @@ export async function updateEditingStatus(
     return { ok: false, error: "Only this task's editor can change its status." };
   }
 
-  await ref.update({ editingStatus: status, updatedAt: FieldValue.serverTimestamp() });
-  await logActivity(taskId, user, { type: "editing_status", status });
+  const batch = adminDb.batch();
+  batch.update(ref, { editingStatus: status, updatedAt: FieldValue.serverTimestamp() });
+  logActivity(batch, taskId, user, { type: "editing_status", status });
+  await batch.commit();
   refresh();
   return { ok: true, message: "Status updated." };
 }
@@ -233,19 +243,13 @@ export async function setFileLink(taskId: string, slot: string, url: string): Pr
     return { ok: false, error: `Only the ${owner.toLowerCase()} or the admin can add the ${FILE_SLOT_LABELS[slot]}.` };
   }
 
-  await ref.update({
+  const batch = adminDb.batch();
+  batch.update(ref, {
     [`files.${slot}`]: { url: cleanUrl, byName: user.name, addedOn: todayInIndia() },
     updatedAt: FieldValue.serverTimestamp(),
   });
-  await ref.collection("activity").add({
-    type: "file",
-    action: "set",
-    slot,
-    url: cleanUrl,
-    byUid: user.uid,
-    byName: user.name,
-    at: FieldValue.serverTimestamp(),
-  });
+  logActivity(batch, taskId, user, { type: "file", action: "set", slot, url: cleanUrl });
+  await batch.commit();
 
   refresh();
   return { ok: true, message: `${FILE_SLOT_LABELS[slot]} link saved.` };
@@ -263,32 +267,25 @@ export async function removeFileLink(taskId: string, slot: string): Promise<Form
     return { ok: false, error: "You can't remove this file." };
   }
 
-  await ref.update({
+  const batch = adminDb.batch();
+  batch.update(ref, {
     [`files.${slot}`]: FieldValue.delete(),
     updatedAt: FieldValue.serverTimestamp(),
   });
-  await ref.collection("activity").add({
-    type: "file",
-    action: "remove",
-    slot,
-    byUid: user.uid,
-    byName: user.name,
-    at: FieldValue.serverTimestamp(),
-  });
+  logActivity(batch, taskId, user, { type: "file", action: "remove", slot });
+  await batch.commit();
 
   refresh();
   return { ok: true, message: `${FILE_SLOT_LABELS[slot]} link removed.` };
 }
 
-/** Add one record to a task's history (Feature 8). */
-async function logActivity(
+/** Add one record to a task's history (Feature 8), as part of the caller's batch. */
+function logActivity(
+  batch: WriteBatch,
   taskId: string,
   user: { uid: string; name: string },
   entry: Record<string, unknown>,
 ) {
-  await adminDb
-    .collection("tasks")
-    .doc(taskId)
-    .collection("activity")
-    .add({ ...entry, byUid: user.uid, byName: user.name, at: FieldValue.serverTimestamp() });
+  const ref = adminDb.collection("tasks").doc(taskId).collection("activity").doc();
+  batch.set(ref, { ...entry, byUid: user.uid, byName: user.name, at: FieldValue.serverTimestamp() });
 }

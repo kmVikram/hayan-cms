@@ -3,7 +3,6 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { endSession } from "@/lib/auth/client";
 import { Button } from "@/components/ui/button";
 
 export function SignOutButton() {
@@ -12,6 +11,8 @@ export function SignOutButton() {
 
   async function handleSignOut() {
     setBusy(true);
+    // Loaded on click, so Firebase isn't downloaded with every page.
+    const { endSession } = await import("@/lib/auth/client");
     await endSession();
     router.replace("/login");
     router.refresh();
