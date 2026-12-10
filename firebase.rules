@@ -1,0 +1,32 @@
+// firestore.rules
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function me() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function isAdmin() {
+      return signedIn() && me().role == 'admin' && me().disabled == false;
+    }
+
+    match /users/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
+      allow write: if false; // only the server writes users in R1
+    }
+
+    match /invites/{email} {
+      allow read, write: if isAdmin();
+    }
+
+    // Everything else is closed until a feature opens it.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

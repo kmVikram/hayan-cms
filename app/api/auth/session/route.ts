@@ -1,0 +1,95 @@
+// app/api/auth/session/route.ts
+import { NextResponse, type NextRequest } from "next/server";
+import { FieldValue } from "firebase-admin/firestore";
+import type { DecodedIdToken } from "firebase-admin/auth";
+import { adminAuth, adminDb } from "@/lib/firebase/admin";
+import { SESSION_COOKIE, SESSION_MAX_AGE_MS } from "@/lib/auth/constants";
+
+const MAX_SIGN_IN_AGE_SECONDS = 5 * 60;
+
+function fail(error: string, status: number) {
+  return NextResponse.json({ error }, { status });
+}
+
+function isSameOrigin(request: NextRequest) {
+  return request.headers.get("origin") === request.nextUrl.origin;
+}
+
+export async function POST(request: NextRequest) {
+  if (!isSameOrigin(request)) return fail("bad_origin", 403);
+
+  const body = await request.json().catch(() => null);
+  const idToken = body?.idToken;
+  if (typeof idToken !== "string") return fail("missing_token", 400);
+
+  let decoded: DecodedIdToken;
+  try {
+    decoded = await adminAuth.verifyIdToken(idToken, true);
+  } catch {
+    return fail("invalid_token", 401);
+  }
+
+  if (Date.now() / 1000 - decoded.auth_time > MAX_SIGN_IN_AGE_SECONDS) {
+    return fail("stale_login", 401);
+  }
+
+  const email = decoded.email?.toLowerCase();
+  if (!email || !decoded.email_verified) return fail("email_not_verified", 403);
+
+  const userRef = adminDb.collection("users").doc(decoded.uid);
+  const inviteRef = adminDb.collection("invites").doc(email);
+
+  // A transaction, so two sign-ins at the same moment can't both use one invite.
+  const outcome = await adminDb.runTransaction(async (tx) => {
+    const userSnap = await tx.get(userRef);
+    if (userSnap.exists) {
+      if (userSnap.get("disabled") === true) return "disabled" as const;
+      tx.update(userRef, { lastLoginAt: FieldValue.serverTimestamp() });
+      return "ok" as const;
+    }
+
+    const inviteSnap = await tx.get(inviteRef);
+    if (!inviteSnap.exists) return "not_invited" as const;
+
+    tx.set(userRef, {
+      email,
+      name: decoded.name ?? email.split("@")[0],
+      photoURL: decoded.picture ?? null,
+      role: inviteSnap.get("role"),
+      disabled: false,
+      createdAt: FieldValue.serverTimestamp(),
+      lastLoginAt: FieldValue.serverTimestamp(),
+    });
+    tx.update(inviteRef, { acceptedAt: FieldValue.serverTimestamp(), uid: decoded.uid });
+    return "ok" as const;
+  });
+
+  if (outcome === "not_invited") {
+    // Firebase created an Auth account during sign-in; remove it so strangers leave no trace.
+    await adminAuth.deleteUser(decoded.uid).catch(() => {});
+    return fail("not_invited", 403);
+  }
+  if (outcome === "disabled") return fail("disabled", 403);
+
+  const sessionCookie = await adminAuth.createSessionCookie(idToken, {
+    expiresIn: SESSION_MAX_AGE_MS,
+  });
+
+  const response = NextResponse.json({ ok: true });
+  response.cookies.set(SESSION_COOKIE, sessionCookie, {
+    maxAge: SESSION_MAX_AGE_MS / 1000, // cookies use seconds
+    httpOnly: true, // JavaScript in the page can't read it
+    secure: process.env.NODE_ENV === "production", // HTTPS only in production
+    sameSite: "lax",
+    path: "/",
+  });
+  return response;
+}
+
+export async function DELETE(request: NextRequest) {
+  if (!isSameOrigin(request)) return fail("bad_origin", 403);
+
+  const response = NextResponse.json({ ok: true });
+  response.cookies.delete(SESSION_COOKIE);
+  return response;
+}
