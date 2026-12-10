@@ -30,8 +30,12 @@ export default async function TaskPage({ params }: { params: Promise<{ id: strin
   const isAdmin = user.role === "admin";
   const canEditStatus = isAdmin || task.editorId === user.uid;
 
-  const people = isAdmin ? await listPeopleForJobs() : null;
-  const names = await getNames([task.scriptWriterId, task.editorId, task.publisherId]);
+  // These three don't depend on each other, so fetch them at the same time.
+  const [people, names, activity] = await Promise.all([
+    isAdmin ? listPeopleForJobs() : null,
+    getNames([task.scriptWriterId, task.editorId, task.publisherId]),
+    listActivity(task.id),
+  ]);
   const nameOf = (uid: string | null) => (uid ? names[uid] ?? "Unknown" : "Not assigned");
 
   // Whose turn is it? Show a name where we have one.
@@ -60,7 +64,6 @@ export default async function TaskPage({ params }: { params: Promise<{ id: strin
   }));
 
   // History for the timeline, and how long the task has been in its stage.
-  const activity = await listActivity(task.id);
   const since = sinceStage(activity);
   const days = since === null || task.stage === "released" ? null : daysSince(since);
   const stageAge =

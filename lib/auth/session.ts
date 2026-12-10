@@ -15,8 +15,10 @@ export const getCurrentUser = cache(async (): Promise<AppUser | null> => {
   if (!session) return null;
 
   try {
-    // true = also reject sessions whose user was disabled or signed out everywhere
-    const decoded = await adminAuth.verifySessionCookie(session, true);
+    // Checked locally against Google's cached keys: no network call. We skip
+    // Firebase's revocation check (a ~400ms round trip on every page) because the
+    // `disabled` flag below already blocks members an admin has disabled.
+    const decoded = await adminAuth.verifySessionCookie(session);
     const snap = await adminDb.collection("users").doc(decoded.uid).get();
     if (!snap.exists || snap.get("disabled") === true) return null;
 

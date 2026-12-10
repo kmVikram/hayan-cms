@@ -13,8 +13,8 @@ const SERVER_MESSAGES: Record<string, string> = {
 
 export class SignInError extends Error {}
 
-/** Exchange the Firebase user's ID token for our server session cookie. */
-export async function startSession(user: User) {
+/** Exchange the Firebase user's ID token for our server session cookie. Returns the page to open next. */
+export async function startSession(user: User): Promise<string> {
   const idToken = await user.getIdToken();
   const res = await fetch("/api/auth/session", {
     method: "POST",
@@ -27,6 +27,9 @@ export async function startSession(user: User) {
     await signOut(auth);
     throw new SignInError(SERVER_MESSAGES[error] ?? "Sign-in failed. Please try again.");
   }
+
+  const { home } = await res.json().catch(() => ({ home: null }));
+  return typeof home === "string" && home.startsWith("/") ? home : "/dashboard";
 }
 
 /** Clear the server cookie and sign the browser SDK out. */

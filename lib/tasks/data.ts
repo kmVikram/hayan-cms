@@ -1,5 +1,6 @@
 // lib/tasks/data.ts
 import "server-only";
+import { cache } from "react";
 import type { DocumentSnapshot } from "firebase-admin/firestore";
 import { adminDb } from "@/lib/firebase/admin";
 import { requireRole, requireUser } from "@/lib/auth/session";
@@ -39,8 +40,11 @@ export async function listMyTasks(): Promise<Task[]> {
   return snap.docs.map(toTask).sort((a, b) => a.dueDate.localeCompare(b.dueDate));
 }
 
-/** One task, or null if it doesn't exist or this user isn't allowed to see it. */
-export async function getTask(id: string): Promise<Task | null> {
+/**
+ * One task, or null if it doesn't exist or this user isn't allowed to see it.
+ * cache(): the task page and listActivity() both ask for it; this reads it once per request.
+ */
+export const getTask = cache(async (id: string): Promise<Task | null> => {
   const user = await requireUser();
   const doc = await adminDb.collection("tasks").doc(id).get();
   if (!doc.exists) return null;
@@ -49,7 +53,7 @@ export async function getTask(id: string): Promise<Task | null> {
   if (user.role !== "admin" && !memberIds.includes(user.uid)) return null;
 
   return toTask(doc);
-}
+});
 
 export type Person = { uid: string; name: string };
 export type PeopleForJobs = Record<keyof typeof JOB_ROLES, Person[]>;

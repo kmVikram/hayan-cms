@@ -2,7 +2,6 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import { signInWithPopup, sendSignInLinkToEmail } from "firebase/auth";
 import { auth, googleProvider } from "@/lib/firebase/client";
 import { startSession, toMessage, EMAIL_FOR_SIGN_IN_KEY } from "@/lib/auth/client";
@@ -12,7 +11,6 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
 export function LoginForm() {
-  const router = useRouter();
   const [email, setEmail] = useState("");
   const [busy, setBusy] = useState(false);
   const [sentTo, setSentTo] = useState<string | null>(null);
@@ -23,9 +21,9 @@ export function LoginForm() {
     setBusy(true);
     try {
       const credential = await signInWithPopup(auth, googleProvider);
-      await startSession(credential.user);
-      router.replace("/dashboard");
-      router.refresh();
+      const home = await startSession(credential.user);
+      // A full page load: one request, with the new cookie, straight to the home page.
+      window.location.replace(home);
     } catch (e) {
       setError(toMessage(e));
       setBusy(false);

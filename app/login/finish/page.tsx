@@ -24,9 +24,9 @@ export default function FinishSignInPage() {
     try {
       const credential = await signInWithEmailLink(auth, address, window.location.href);
       window.localStorage.removeItem(EMAIL_FOR_SIGN_IN_KEY);
-      await startSession(credential.user);
-      router.replace("/dashboard");
-      router.refresh();
+      const home = await startSession(credential.user);
+      // A full page load: one request, with the new cookie, straight to the home page.
+      window.location.replace(home);
     } catch (e) {
       setError(toMessage(e));
       setStatus("error");

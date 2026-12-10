@@ -58,7 +58,7 @@ export async function POST(request: NextRequest) {
     if (userSnap.exists) {
       if (userSnap.get("disabled") === true) return "disabled" as const;
       tx.update(userRef, { lastLoginAt: FieldValue.serverTimestamp() });
-      return "ok" as const;
+      return { role: userSnap.get("role") as string };
     }
 
     const inviteSnap = await tx.get(inviteRef);
@@ -74,7 +74,7 @@ export async function POST(request: NextRequest) {
       lastLoginAt: FieldValue.serverTimestamp(),
     });
     tx.update(inviteRef, { acceptedAt: FieldValue.serverTimestamp(), uid: decoded.uid });
-    return "ok" as const;
+    return { role: inviteSnap.get("role") as string };
   });
 
   if (outcome === "not_invited") {
@@ -88,7 +88,9 @@ export async function POST(request: NextRequest) {
     expiresIn: SESSION_MAX_AGE_MS,
   });
 
-  const response = NextResponse.json({ ok: true });
+  // Same rule as /dashboard, sent back so the browser can go straight there.
+  const home = outcome.role === "admin" ? "/board" : "/my";
+  const response = NextResponse.json({ ok: true, home });
   response.cookies.set(SESSION_COOKIE, sessionCookie, {
     maxAge: SESSION_MAX_AGE_MS / 1000, // cookies use seconds
     httpOnly: true, // JavaScript in the page can't read it
@@ -105,5 +107,5 @@ export async function DELETE(request: NextRequest) {
   const response = NextResponse.json({ ok: true });
   response.cookies.delete(SESSION_COOKIE);
   return response;
-}
+}    
 
