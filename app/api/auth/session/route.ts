@@ -11,8 +11,21 @@ function fail(error: string, status: number) {
   return NextResponse.json({ error }, { status });
 }
 
+// function isSameOrigin(request: NextRequest) {
+//   return request.headers.get("origin") === request.nextUrl.origin;
+// }
+
 function isSameOrigin(request: NextRequest) {
-  return request.headers.get("origin") === request.nextUrl.origin;
+  const origin = request.headers.get("origin");
+  if (!origin) return false;
+  // Behind App Hosting's proxy the app's own URL is internal,
+  // so compare with the host the browser actually called.
+  const host = request.headers.get("x-forwarded-host") ?? request.headers.get("host");
+  try {
+    return new URL(origin).host === host;
+  } catch {
+    return false;
+  }
 }
 
 export async function POST(request: NextRequest) {
@@ -93,3 +106,4 @@ export async function DELETE(request: NextRequest) {
   response.cookies.delete(SESSION_COOKIE);
   return response;
 }
+
