@@ -37,7 +37,9 @@ export async function POST(request: NextRequest) {
 
   let decoded: DecodedIdToken;
   try {
-    decoded = await adminAuth.verifyIdToken(idToken, true);
+    // Checked locally, no revocation round trip (~400ms): the token was minted
+    // moments ago (see auth_time below) and the transaction checks `disabled`.
+    decoded = await adminAuth.verifyIdToken(idToken);
   } catch {
     return fail("invalid_token", 401);
   }
@@ -51,6 +53,11 @@ export async function POST(request: NextRequest) {
 
   const userRef = adminDb.collection("users").doc(decoded.uid);
   const inviteRef = adminDb.collection("invites").doc(email);
+
+  // Ask Google for the session cookie while the transaction runs; it is only
+  // sent to the browser if the transaction says this person may sign in.
+  const cookiePromise = adminAuth.createSessionCookie(idToken, { expiresIn: SESSION_MAX_AGE_MS });
+  cookiePromise.catch(() => {}); // a failure is handled below; don't crash on an early return
 
   // A transaction, so two sign-ins at the same moment can't both use one invite.
   const outcome = await adminDb.runTransaction(async (tx) => {
@@ -84,9 +91,12 @@ export async function POST(request: NextRequest) {
   }
   if (outcome === "disabled") return fail("disabled", 403);
 
-  const sessionCookie = await adminAuth.createSessionCookie(idToken, {
-    expiresIn: SESSION_MAX_AGE_MS,
-  });
+  let sessionCookie: string;
+  try {
+    sessionCookie = await cookiePromise;
+  } catch {
+    return fail("invalid_token", 401);
+  }
 
   // Same rule as /dashboard, sent back so the browser can go straight there.
   const home = outcome.role === "admin" ? "/board" : "/my";

@@ -13,6 +13,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 export function LoginForm() {
   const [email, setEmail] = useState("");
   const [busy, setBusy] = useState(false);
+  const [signingIn, setSigningIn] = useState(false); // Google sign-in under way
   const [sentTo, setSentTo] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -21,12 +22,14 @@ export function LoginForm() {
     setBusy(true);
     try {
       const credential = await signInWithPopup(auth, googleProvider);
+      setSigningIn(true); // popup closed; now waiting on our server
       const home = await startSession(credential.user);
       // A full page load: one request, with the new cookie, straight to the home page.
       window.location.replace(home);
     } catch (e) {
       setError(toMessage(e));
       setBusy(false);
+      setSigningIn(false);
     }
   }
 
@@ -57,7 +60,7 @@ export function LoginForm() {
       </CardHeader>
       <CardContent className="space-y-4">
         <Button className="w-full" onClick={signInWithGoogle} disabled={busy}>
-          Continue with Google
+          {signingIn ? "Signing you in…" : "Continue with Google"}
         </Button>
 
         <div className="flex items-center gap-3 text-xs text-muted-foreground">
