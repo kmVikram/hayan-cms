@@ -1,7 +1,7 @@
 // app/(app)/tasks/[id]/editing-status-select.tsx
 "use client";
 
-import { useState, useTransition } from "react";
+import { useOptimistic, useState, useTransition } from "react";
 import { updateEditingStatus } from "../actions";
 import {
   EDITING_STATUSES,
@@ -12,10 +12,13 @@ import {
 export function EditingStatusSelect({ taskId, status }: { taskId: string; status: EditingStatus }) {
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
+  // Show the new choice at once; it falls back to the saved value if the save fails.
+  const [shown, setShown] = useOptimistic(status);
 
   function handleChange(next: EditingStatus) {
     setError(null);
     startTransition(async () => {
+      setShown(next);
       const result = await updateEditingStatus(taskId, next);
       if (result && !result.ok) setError(result.error);
     });
@@ -26,7 +29,7 @@ export function EditingStatusSelect({ taskId, status }: { taskId: string; status
       <label htmlFor="editingStatus" className="text-sm font-medium">Editing status</label>
       <select
         id="editingStatus"
-        value={status}
+        value={shown}
         disabled={pending}
         onChange={(event) => handleChange(event.target.value as EditingStatus)}
         className="h-9 w-full rounded-md border bg-transparent px-3 text-sm sm:w-64"

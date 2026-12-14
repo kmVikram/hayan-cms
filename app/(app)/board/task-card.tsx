@@ -1,9 +1,9 @@
 // app/(app)/board/task-card.tsx
 import Link from "next/link";
-import { CONTENT_TYPE_LABELS, PRIORITY_LABELS, type Task } from "@/lib/tasks/constants";
+import { CONTENT_TYPE_LABELS, PRIORITY_LABELS, type Stage, type Task } from "@/lib/tasks/constants";
 import { CardMoves } from "./card-moves";
 
-type Move = { id: string; label: string; tone: "primary" | "secondary" };
+export type Move = { id: string; label: string; tone: "primary" | "secondary"; to: Stage };
 
 type Props = {
   task: Task;
@@ -11,14 +11,17 @@ type Props = {
   overdue: boolean;
   waitingOn: string | null;
   moves: Move[];
+  saving?: boolean;
+  error: string | null;
+  onMove: (move: Move) => void;
 };
 
-export function TaskCard({ task, myTurn, overdue, waitingOn, moves }: Props) {
+export function TaskCard({ task, myTurn, overdue, waitingOn, moves, saving, error, onMove }: Props) {
   return (
     <div
       className={`space-y-2 rounded-lg border bg-background p-3 text-sm ${
         myTurn ? "border-foreground" : ""
-      }`}
+      } ${saving ? "opacity-60" : ""}`}
     >
       <div className="flex items-start justify-between gap-2">
         <Link href={`/tasks/${task.id}`} className="font-medium leading-snug hover:underline">
@@ -43,11 +46,13 @@ export function TaskCard({ task, myTurn, overdue, waitingOn, moves }: Props) {
         {task.dueDate}
       </p>
 
-      {!myTurn && waitingOn && (
+      {saving && <p className="text-xs text-muted-foreground">Saving…</p>}
+      {!saving && !myTurn && waitingOn && (
         <p className="text-xs text-muted-foreground">Waiting on: {waitingOn}</p>
       )}
 
-      <CardMoves taskId={task.id} moves={moves} />
+      <CardMoves moves={moves} onMove={onMove} />
+      {error && <p className="text-xs text-destructive">{error}</p>}
     </div>
   );
 }

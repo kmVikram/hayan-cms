@@ -3,7 +3,8 @@ import { requireUser } from "@/lib/auth/session";
 import { listMyTasks } from "@/lib/tasks/data";
 import { ACTOR_LABELS, STAGE_OWNER, isMyTurn, movesFor } from "@/lib/tasks/workflow";
 import { addDays, todayInIndia } from "@/lib/tasks/dates";
-import { TaskCard } from "../board/task-card";
+import { MovableCard } from "../board/movable-card";
+import type { Card } from "../board/board-columns";
 
 export const instant = false;
 
@@ -25,7 +26,7 @@ export default async function MyWorkPage() {
         overdue: task.dueDate < today,
         waitingOn: owner ? ACTOR_LABELS[owner] : null,
         moves: myTurn
-          ? movesFor(task, user).map(({ id, label, tone }) => ({ id, label, tone }))
+          ? movesFor(task, user).map(({ id, label, tone, to }) => ({ id, label, tone, to }))
           : [],
       };
     });
@@ -54,8 +55,6 @@ export default async function MyWorkPage() {
   );
 }
 
-type Card = Parameters<typeof TaskCard>[0];
-
 /** One titled group of cards, or a short message when it's empty. */
 function Section({ title, empty, cards }: { title: string; empty: string; cards: Card[] }) {
   return (
@@ -68,7 +67,7 @@ function Section({ title, empty, cards }: { title: string; empty: string; cards:
       ) : (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {cards.map((card) => (
-            <TaskCard key={card.task.id} {...card} />
+            <MovableCard key={card.task.id} {...card} />
           ))}
         </div>
       )}
