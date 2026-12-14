@@ -18,6 +18,9 @@ import { FileSlots } from "./file-slots";
 import { listActivity, sinceStage } from "@/lib/tasks/activity";
 import { daysSince } from "@/lib/tasks/dates";
 import { ActivityList } from "./activity-list";
+import { ArrowLeft } from "lucide-react";
+import { Badge, StageBadge } from "@/components/ui/badge";
+import { buttonVariants } from "@/components/ui/button";
 
 export const instant = false;
 
@@ -70,57 +73,77 @@ export default async function TaskPage({ params }: { params: Promise<{ id: strin
     days === null ? null : days === 0 ? "In this stage since today" : `In this stage for ${days} day${days === 1 ? "" : "s"}`;
 
   return (
-    <div className="mx-auto max-w-3xl space-y-8">
-      <div className="space-y-1">
-        <Link href="/tasks" className="text-sm text-muted-foreground hover:underline">
-          ← All tasks
+    <div className="mx-auto max-w-7xl space-y-6">
+      <div className="space-y-3">
+        <Link href="/tasks" className={buttonVariants({ variant: "ghost", size: "sm", className: "-ml-3" })}>
+          <ArrowLeft aria-hidden strokeWidth={2.5} />
+          All tasks
         </Link>
-        <h1 className="text-2xl font-semibold">{task.title}</h1>
-        <p className="text-sm text-muted-foreground">
-          {CONTENT_TYPE_LABELS[task.contentType]} · Due {task.dueDate}
-        </p>
+        <div className="flex flex-wrap items-center gap-2">
+          <StageBadge stage={task.stage} />
+          <Badge>{CONTENT_TYPE_LABELS[task.contentType]}</Badge>
+          <Badge tone={task.priority === "high" ? "red" : "plain"}>
+            {PRIORITY_LABELS[task.priority]} priority
+          </Badge>
+        </div>
+        <h1 className="text-3xl leading-tight sm:text-4xl">{task.title}</h1>
+        <p className="text-base text-muted-foreground">Due {task.dueDate}</p>
       </div>
 
-      <section className="space-y-4 rounded-lg border p-4">
-        <StageProgress stage={task.stage} />
-        {stageAge && <p className="text-sm text-muted-foreground">{stageAge}</p>}
-        {isAdmin && owner && owner !== "admin" && (
-          <p className="text-sm text-muted-foreground">
-            It&apos;s the {waitingOn}&apos;s turn. You can step in if needed.
-          </p>
-        )}
-        <StageActions taskId={task.id} moves={moves} waitingOn={waitingOn} />
-      </section>
+      {/* One column on phones; main + side panel on laptops, monitors and TVs. */}
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] 2xl:grid-cols-[minmax(0,1fr)_26rem]">
+        <div className="space-y-6">
+          <section aria-labelledby="stage-heading" className="space-y-4 rounded-md brutal-border brutal-shadow bg-card p-4 sm:p-5">
+            <h2 id="stage-heading" className="text-xl">Stage</h2>
+            <StageProgress stage={task.stage} />
+            {stageAge && <p className="text-sm font-medium">{stageAge}</p>}
+            {isAdmin && owner && owner !== "admin" && (
+              <p className="text-sm text-muted-foreground">
+                It&apos;s the {waitingOn}&apos;s turn. You can step in if needed.
+              </p>
+            )}
+            <StageActions taskId={task.id} moves={moves} waitingOn={waitingOn} />
+          </section>
 
-      <FileSlots taskId={task.id} slots={fileSlots} />
+          <FileSlots taskId={task.id} slots={fileSlots} />
+          <ActivityList items={activity} />
+        </div>
 
-      {canEditStatus ? (
-        <EditingStatusSelect taskId={task.id} status={task.editingStatus} />
-      ) : (
-        <p className="text-sm">Editing status: {EDITING_STATUS_LABELS[task.editingStatus]}</p>
-      )}
+        <div className="space-y-6">
+          <section aria-labelledby="status-heading" className="space-y-3 rounded-md brutal-border brutal-shadow bg-card p-4">
+            <h2 id="status-heading" className="text-xl">Editing</h2>
+            {canEditStatus ? (
+              <EditingStatusSelect taskId={task.id} status={task.editingStatus} />
+            ) : (
+              <p className="text-sm">
+                Status: <span className="font-bold">{EDITING_STATUS_LABELS[task.editingStatus]}</span>
+              </p>
+            )}
+          </section>
 
-      {people ? (
-        <TaskForm people={people} task={task} />
-      ) : (
-        <dl className="grid grid-cols-2 gap-x-6 gap-y-3 rounded-lg border p-4 text-sm">
-          <dt className="text-muted-foreground">Priority</dt>
-          <dd>{PRIORITY_LABELS[task.priority]}</dd>
-          <dt className="text-muted-foreground">Script writer</dt>
-          <dd>{nameOf(task.scriptWriterId)}</dd>
-          <dt className="text-muted-foreground">Editor</dt>
-          <dd>{nameOf(task.editorId)}</dd>
-          <dt className="text-muted-foreground">Publisher</dt>
-          <dd>{nameOf(task.publisherId)}</dd>
-          <dt className="text-muted-foreground">Assigned</dt>
-          <dd>{task.assignedDate}</dd>
-          <dt className="text-muted-foreground">Due</dt>
-          <dd>{task.dueDate}</dd>
-          <dt className="text-muted-foreground">Shoot</dt>
-          <dd>{task.shootDate ?? "Not set"}</dd>
-        </dl>
-      )}
-      <ActivityList items={activity} />
+          {people ? (
+            <TaskForm people={people} task={task} />
+          ) : (
+            <section aria-labelledby="details-heading" className="space-y-3 rounded-md brutal-border brutal-shadow bg-card p-4">
+              <h2 id="details-heading" className="text-xl">Details</h2>
+              <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">
+                <dt className="text-muted-foreground">Script writer</dt>
+                <dd className="font-medium">{nameOf(task.scriptWriterId)}</dd>
+                <dt className="text-muted-foreground">Editor</dt>
+                <dd className="font-medium">{nameOf(task.editorId)}</dd>
+                <dt className="text-muted-foreground">Publisher</dt>
+                <dd className="font-medium">{nameOf(task.publisherId)}</dd>
+                <dt className="text-muted-foreground">Assigned</dt>
+                <dd className="font-medium">{task.assignedDate}</dd>
+                <dt className="text-muted-foreground">Due</dt>
+                <dd className="font-medium">{task.dueDate}</dd>
+                <dt className="text-muted-foreground">Shoot</dt>
+                <dd className="font-medium">{task.shootDate ?? "Not set"}</dd>
+              </dl>
+            </section>
+          )}
+        </div>
+      </div>
     </div>
   );
 }

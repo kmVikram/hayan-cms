@@ -4,8 +4,10 @@
 import { useState, useTransition } from "react";
 import { removeFileLink, setFileLink, type FormResult } from "../actions";
 import type { FileLink } from "@/lib/tasks/files";
-import { Button } from "@/components/ui/button";
+import { ExternalLink } from "lucide-react";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Notice } from "@/components/ui/notice";
 
 type Slot = {
   slot: string;
@@ -17,9 +19,9 @@ type Slot = {
 
 export function FileSlots({ taskId, slots }: { taskId: string; slots: Slot[] }) {
   return (
-    <section className="space-y-3">
-      <h2 className="text-lg font-semibold">Files</h2>
-      <ul className="divide-y rounded-lg border">
+    <section aria-labelledby="files-heading" className="space-y-3">
+      <h2 id="files-heading" className="text-xl">Files</h2>
+      <ul className="divide-y-2 divide-border overflow-hidden rounded-md brutal-border brutal-shadow bg-card">
         {slots.map((slot) => (
           <SlotRow key={slot.slot} taskId={taskId} {...slot} />
         ))}
@@ -50,10 +52,10 @@ function SlotRow({ taskId, slot, label, ownerLabel, link, canEdit }: Slot & { ta
   const showInput = canEdit && (!link || editing);
 
   return (
-    <li className="space-y-2 px-4 py-3 text-sm">
-      <div className="flex items-center justify-between gap-4">
+    <li className="space-y-3 px-4 py-3 text-sm">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
-          <p className="font-medium">{label}</p>
+          <p className="font-bold">{label}</p>
           {link ? (
             <p className="text-xs text-muted-foreground">
               Added by {link.byName} on {link.addedOn}
@@ -63,10 +65,17 @@ function SlotRow({ taskId, slot, label, ownerLabel, link, canEdit }: Slot & { ta
           )}
         </div>
 
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="flex shrink-0 flex-wrap items-center gap-2">
           {link && (
-            <a href={link.url} target="_blank" rel="noopener noreferrer" className="underline">
+            <a
+              href={link.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={buttonVariants({ size: "sm" })}
+            >
               Open
+              <ExternalLink aria-hidden strokeWidth={2.5} />
+              <span className="sr-only">(opens in a new tab)</span>
             </a>
           )}
           {link && canEdit && !editing && (
@@ -74,7 +83,11 @@ function SlotRow({ taskId, slot, label, ownerLabel, link, canEdit }: Slot & { ta
               <Button size="sm" variant="outline" disabled={pending} onClick={() => setEditing(true)}>
                 Replace
               </Button>
-              <Button size="sm" variant="outline" disabled={pending} onClick={() => run(() => removeFileLink(taskId, slot))}>
+              <Button size="sm" variant="outline" disabled={pending} onClick={() => {
+                  if (window.confirm(`Remove the ${label.toLowerCase()} link?`)) {
+                    run(() => removeFileLink(taskId, slot));
+                  }
+                }}>
                 Remove
               </Button>
             </>
@@ -84,7 +97,7 @@ function SlotRow({ taskId, slot, label, ownerLabel, link, canEdit }: Slot & { ta
 
       {showInput && (
         <form
-          className="flex gap-2"
+          className="flex flex-col gap-2 sm:flex-row"
           onSubmit={(event) => {
             event.preventDefault();
             run(() => setFileLink(taskId, slot, url));
@@ -92,6 +105,8 @@ function SlotRow({ taskId, slot, label, ownerLabel, link, canEdit }: Slot & { ta
         >
           <Input
             type="url"
+            aria-label={`${label} link`}
+            aria-invalid={error ? true : undefined}
             required
             placeholder="https://drive.google.com/..."
             value={url}
@@ -108,7 +123,9 @@ function SlotRow({ taskId, slot, label, ownerLabel, link, canEdit }: Slot & { ta
         </form>
       )}
 
-      {error && <p className="text-xs text-destructive">{error}</p>}
+      {error && (
+        <Notice tone="error" size="sm">{error}</Notice>
+      )}
     </li>
   );
 }

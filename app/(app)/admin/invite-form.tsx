@@ -7,30 +7,26 @@ import { ROLES, ROLE_LABELS } from "@/lib/auth/roles";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Notice } from "@/components/ui/notice";
+import { Select } from "@/components/ui/select";
 
 export function InviteForm() {
   const [state, formAction, pending] = useActionState<ActionResult, FormData>(inviteUser, null);
 
   return (
-    <div className="space-y-2">
+    <div className="space-y-3">
       <form
         action={formAction}
-        className="flex flex-col gap-3 rounded-lg border p-4 sm:flex-row sm:items-end"
+        className="flex flex-col gap-4 rounded-md brutal-border brutal-shadow bg-card p-4 md:flex-row md:items-end"
       >
-        <div className="flex-1 space-y-1.5">
+        <div className="flex-1 space-y-2">
           <Label htmlFor="email">Email</Label>
           <Input id="email" name="email" type="email" required placeholder="name@example.com" />
         </div>
 
-        <div className="space-y-1.5">
+        <div className="space-y-2">
           <Label htmlFor="role">Role</Label>
-          <select
-            id="role"
-            name="role"
-            required
-            defaultValue=""
-            className="h-9 w-full rounded-md border bg-transparent px-3 text-sm sm:w-52"
-          >
+          <Select id="role" name="role" required defaultValue="" className="md:w-56">
             <option value="" disabled>
               Choose a role
             </option>
@@ -39,7 +35,7 @@ export function InviteForm() {
                 {ROLE_LABELS[role]}
               </option>
             ))}
-          </select>
+          </Select>
         </div>
 
         <Button type="submit" disabled={pending}>
@@ -47,8 +43,10 @@ export function InviteForm() {
         </Button>
       </form>
 
-      {state?.ok === true && <p className="text-sm text-muted-foreground">{state.message}</p>}
-      {state?.ok === false && <p className="text-sm text-destructive">{state.error}</p>}
+      <div aria-live="polite">
+        {state?.ok === true && <Notice tone="success">{state.message}</Notice>}
+        {state?.ok === false && <Notice tone="error">{state.error}</Notice>}
+      </div>
     </div>
   );
 }

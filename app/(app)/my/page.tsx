@@ -5,6 +5,8 @@ import { ACTOR_LABELS, STAGE_OWNER, isMyTurn, movesFor } from "@/lib/tasks/workf
 import { addDays, todayInIndia } from "@/lib/tasks/dates";
 import { MovableCard } from "../board/movable-card";
 import type { Card } from "../board/board-columns";
+import { EmptyState, PageHeader } from "@/components/page-header";
+import { Badge } from "@/components/ui/badge";
 
 export const instant = false;
 
@@ -38,15 +40,15 @@ export default async function MyWorkPage() {
   const waiting = cards.filter((card) => !card.myTurn && card.task.dueDate > weekAhead);
 
   return (
-    <div className="mx-auto max-w-5xl space-y-10">
-      <div>
-        <h1 className="text-2xl font-semibold">My work</h1>
-        <p className="text-sm text-muted-foreground">
-          {yourTurn.length === 0
+    <div className="mx-auto max-w-7xl space-y-10">
+      <PageHeader
+        title="My work"
+        description={
+          yourTurn.length === 0
             ? "Nothing is waiting on you right now."
-            : `${yourTurn.length} task${yourTurn.length === 1 ? " is" : "s are"} waiting on you.`}
-        </p>
-      </div>
+            : `${yourTurn.length} task${yourTurn.length === 1 ? " is" : "s are"} waiting on you.`
+        }
+      />
 
       <Section title="Your turn" empty="All clear." cards={yourTurn} />
       <Section title="Due within a week" empty="Nothing due this week." cards={dueSoon} />
@@ -58,14 +60,14 @@ export default async function MyWorkPage() {
 /** One titled group of cards, or a short message when it's empty. */
 function Section({ title, empty, cards }: { title: string; empty: string; cards: Card[] }) {
   return (
-    <section className="space-y-3">
-      <h2 className="text-lg font-semibold">
-        {title} <span className="font-normal text-muted-foreground">({cards.length})</span>
+    <section className="space-y-4">
+      <h2 className="flex items-center gap-2 text-xl">
+        {title} <Badge aria-label={`${cards.length} tasks`}>{cards.length}</Badge>
       </h2>
       {cards.length === 0 ? (
-        <p className="text-sm text-muted-foreground">{empty}</p>
+        <EmptyState>{empty}</EmptyState>
       ) : (
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3 3xl:grid-cols-4">
           {cards.map((card) => (
             <MovableCard key={card.task.id} {...card} />
           ))}

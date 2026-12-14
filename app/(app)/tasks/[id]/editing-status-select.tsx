@@ -3,6 +3,9 @@
 
 import { useOptimistic, useState, useTransition } from "react";
 import { updateEditingStatus } from "../actions";
+import { Label } from "@/components/ui/label";
+import { Select } from "@/components/ui/select";
+import { Notice } from "@/components/ui/notice";
 import {
   EDITING_STATUSES,
   EDITING_STATUS_LABELS,
@@ -25,20 +28,22 @@ export function EditingStatusSelect({ taskId, status }: { taskId: string; status
   }
 
   return (
-    <div className="space-y-1">
-      <label htmlFor="editingStatus" className="text-sm font-medium">Editing status</label>
-      <select
+    <div className="space-y-2">
+      <Label htmlFor="editingStatus">Editing status</Label>
+      <Select
         id="editingStatus"
         value={shown}
         disabled={pending}
         onChange={(event) => handleChange(event.target.value as EditingStatus)}
-        className="h-9 w-full rounded-md border bg-transparent px-3 text-sm sm:w-64"
       >
         {EDITING_STATUSES.map((option) => (
           <option key={option} value={option}>{EDITING_STATUS_LABELS[option]}</option>
         ))}
-      </select>
-      {error && <p className="text-xs text-destructive">{error}</p>}
+      </Select>
+      {pending && <p role="status" className="text-xs font-medium">Saving…</p>}
+      {error && (
+        <Notice tone="error" size="sm">{error}</Notice>
+      )}
     </div>
   );
 }

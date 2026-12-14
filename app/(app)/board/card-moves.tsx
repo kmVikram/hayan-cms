@@ -11,11 +11,12 @@ export function CardMoves({ moves, onMove }: Props) {
   if (moves.length === 0) return null; // not your turn, or a move is saving: no buttons
 
   return (
-    <div className="flex flex-wrap gap-1.5 pt-1">
+    <div className="flex flex-wrap gap-2 pt-1">
       {moves.map((move) => (
         <Button
           key={move.id}
           size="sm"
+          className="flex-1"
           variant={move.tone === "primary" ? "default" : "outline"}
           onClick={() => onMove(move)}
         >

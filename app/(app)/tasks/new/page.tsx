@@ -2,6 +2,7 @@
 import { requireRole } from "@/lib/auth/session";
 import { listPeopleForJobs } from "@/lib/tasks/data";
 import { TaskForm } from "../task-form";
+import { PageHeader } from "@/components/page-header";
 
 export const instant = false;
 
@@ -11,7 +12,7 @@ export default async function NewTaskPage() {
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
-      <h1 className="text-2xl font-semibold">New task</h1>
+      <PageHeader title="New task" description="Fill in the basics. You can change anything later." />
       <TaskForm people={people} />
     </div>
   );

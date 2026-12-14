@@ -9,6 +9,7 @@ import { startSession, toMessage, EMAIL_FOR_SIGN_IN_KEY } from "@/lib/auth/clien
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Notice } from "@/components/ui/notice";
 
 type Status = "checking" | "need-email" | "signing-in" | "error";
 
@@ -49,19 +50,18 @@ export default function FinishSignInPage() {
       else setStatus("need-email"); // opened on a different device
     }
     run();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   return (
-    <main className="flex min-h-screen items-center justify-center p-6">
-      <div className="w-full max-w-sm space-y-4">
+    <main className="flex min-h-screen items-center justify-center p-4 sm:p-6">
+      <div className="w-full max-w-md space-y-4 rounded-md brutal-border brutal-shadow-lg bg-card p-6">
         {status === "checking" || status === "signing-in" ? (
-          <p className="text-sm text-muted-foreground">Signing you in…</p>
+          <p role="status" className="text-lg font-bold">Signing you in…</p>
         ) : null}
 
         {status === "need-email" && (
           <form
-            className="space-y-2"
+            className="space-y-3"
             onSubmit={(e) => {
               e.preventDefault();
               finish(email.trim().toLowerCase());
@@ -75,7 +75,7 @@ export default function FinishSignInPage() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
             />
-            <Button type="submit" className="w-full">
+            <Button type="submit" size="lg" className="w-full">
               Continue
             </Button>
           </form>
@@ -83,7 +83,7 @@ export default function FinishSignInPage() {
 
         {status === "error" && (
           <>
-            <p className="text-sm text-destructive">{error}</p>
+            <Notice tone="error">{error}</Notice>
             <Button variant="outline" onClick={() => router.replace("/login")}>
               Back to login
             </Button>

@@ -5,6 +5,8 @@ import { useState, useTransition } from "react";
 import { changeRole, setMemberDisabled, type ActionResult } from "./actions";
 import { ROLES, ROLE_LABELS, type Role } from "@/lib/auth/roles";
 import { Button } from "@/components/ui/button";
+import { Notice } from "@/components/ui/notice";
+import { Select } from "@/components/ui/select";
 
 type Props = { uid: string; role: Role; disabled: boolean };
 
@@ -22,32 +24,36 @@ export function MemberActions({ uid, role, disabled }: Props) {
   }
 
   return (
-    <div className="flex flex-col items-end gap-1">
-      <div className="flex items-center gap-2">
-        <select
+    <div className="flex flex-col gap-2 md:items-end">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+        <Select
           aria-label="Role"
           value={role}
           disabled={pending}
           onChange={(event) => run(() => changeRole(uid, event.target.value as Role))}
-          className="h-8 rounded-md border bg-transparent px-2 text-sm"
+          className="sm:w-56"
         >
           {ROLES.map((option) => (
             <option key={option} value={option}>
               {ROLE_LABELS[option]}
             </option>
           ))}
-        </select>
+        </Select>
 
         <Button
-          size="sm"
-          variant="outline"
           disabled={pending}
-          onClick={() => run(() => setMemberDisabled(uid, !disabled))}
+          variant={disabled ? "outline" : "destructive"}
+          onClick={() => {
+            // Disabling locks someone out, so ask first. Enabling needs no check.
+            if (disabled || window.confirm("Disable this member? They won't be able to sign in.")) {
+              run(() => setMemberDisabled(uid, !disabled));
+            }
+          }}
         >
-          {disabled ? "Enable" : "Disable"}
+          {pending ? "Saving…" : disabled ? "Enable" : "Disable"}
         </Button>
       </div>
-      {error && <p className="text-xs text-destructive">{error}</p>}
+      {error && <Notice tone="error" size="sm">{error}</Notice>}
     </div>
   );
 }

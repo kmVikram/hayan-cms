@@ -5,6 +5,7 @@ import { startTransition, useOptimistic, useState } from "react";
 import { STAGES, STAGE_LABELS, type Stage, type Task } from "@/lib/tasks/constants";
 import { moveTask } from "../tasks/actions";
 import { TaskCard, type Move } from "./task-card";
+import { Badge, stageBg } from "@/components/ui/badge";
 
 export type Card = {
   task: Task;
@@ -56,15 +57,24 @@ export function BoardColumns({ cards }: { cards: Card[] }) {
   })).filter((column) => column.stage !== "script_redo" || column.cards.length > 0);
 
   return (
-    <div className="flex gap-4 overflow-x-auto pb-4">
+    // Scrolls sideways on every screen; on phones each column snaps into place.
+    <div className="-mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pt-1 pb-6 sm:mx-0 sm:snap-none sm:px-1">
       {columns.map((column) => (
-        <section key={column.stage} className="w-72 shrink-0 space-y-3 rounded-lg bg-muted/50 p-3">
-          <h2 className="flex items-center justify-between text-sm font-semibold">
+        <section
+          key={column.stage}
+          aria-labelledby={`col-${column.stage}`}
+          className="w-[85vw] max-w-80 shrink-0 snap-start self-start overflow-hidden rounded-md brutal-border bg-muted sm:w-72 2xl:w-80"
+        >
+          <h2
+            id={`col-${column.stage}`}
+            className={`flex items-center justify-between gap-2 border-b-2 border-border px-3 py-2 text-base ${stageBg(column.stage)}`}
+          >
             {STAGE_LABELS[column.stage]}
-            <span className="font-normal text-muted-foreground">{column.cards.length}</span>
+            <Badge aria-label={`${column.cards.length} tasks`}>{column.cards.length}</Badge>
           </h2>
+          <div className="space-y-3 p-3">
           {column.cards.length === 0 ? (
-            <p className="text-xs text-muted-foreground">Nothing here</p>
+            <p className="py-2 text-center text-sm text-muted-foreground">Nothing here</p>
           ) : (
             column.cards.map((card) => (
               <TaskCard
@@ -75,6 +85,7 @@ export function BoardColumns({ cards }: { cards: Card[] }) {
               />
             ))
           )}
+          </div>
         </section>
       ))}
     </div>

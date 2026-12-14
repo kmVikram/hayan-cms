@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Notice } from "@/components/ui/notice";
 
 export function LoginForm() {
   const [email, setEmail] = useState("");
@@ -53,29 +54,29 @@ export function LoginForm() {
   }
 
   return (
-    <Card className="w-full max-w-sm">
+    <Card className="w-full max-w-md brutal-shadow-lg">
       <CardHeader>
-        <CardTitle>Sign in to Hayan CMS</CardTitle>
-        <CardDescription>Invite only. Use the email your admin invited.</CardDescription>
+        <CardTitle className="text-3xl">Sign in</CardTitle>
+        <CardDescription className="text-base">Invite only. Use the email your admin invited.</CardDescription>
       </CardHeader>
-      <CardContent className="space-y-4">
-        <Button className="w-full" onClick={signInWithGoogle} disabled={busy}>
+      <CardContent className="space-y-5">
+        <Button size="lg" className="w-full" onClick={signInWithGoogle} disabled={busy}>
           {signingIn ? "Signing you in…" : "Continue with Google"}
         </Button>
 
-        <div className="flex items-center gap-3 text-xs text-muted-foreground">
-          <div className="h-px flex-1 bg-border" />
+        <div className="flex items-center gap-3 text-xs font-bold uppercase">
+          <div className="h-0.5 flex-1 bg-border" />
           or use your email
-          <div className="h-px flex-1 bg-border" />
+          <div className="h-0.5 flex-1 bg-border" />
         </div>
 
         {sentTo ? (
-          <p className="text-sm">
+          <Notice tone="success">
             We sent a sign-in link to <strong>{sentTo}</strong>. Open it on this device to
-            continue. Check spam if you don't see it in a minute.
-          </p>
+            continue. Check spam if you don&apos;t see it in a minute.
+          </Notice>
         ) : (
-          <form onSubmit={sendEmailLink} className="space-y-2">
+          <form onSubmit={sendEmailLink} className="space-y-3">
             <Label htmlFor="email">Work email</Label>
             <Input
               id="email"
@@ -86,13 +87,13 @@ export function LoginForm() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
             />
-            <Button type="submit" variant="outline" className="w-full" disabled={busy}>
+            <Button type="submit" variant="outline" size="lg" className="w-full" disabled={busy}>
               Email me a sign-in link
             </Button>
           </form>
         )}
 
-        {error && <p className="text-sm text-destructive">{error}</p>}
+        {error && <Notice tone="error">{error}</Notice>}
       </CardContent>
     </Card>
   );

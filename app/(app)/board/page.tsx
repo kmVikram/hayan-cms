@@ -5,6 +5,8 @@ import { listMyTasks } from "@/lib/tasks/data";
 import { ACTOR_LABELS, STAGE_OWNER, isMyTurn, movesFor } from "@/lib/tasks/workflow";
 import { todayInIndia } from "@/lib/tasks/dates";
 import { BoardColumns } from "./board-columns";
+import { PageHeader } from "@/components/page-header";
+import { buttonVariants } from "@/components/ui/button";
 
 export const instant = false;
 
@@ -37,18 +39,19 @@ export default async function BoardPage({ searchParams }: Props) {
     .filter((card) => !onlyMine || card.myTurn);
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between gap-4">
-        <h1 className="text-2xl font-semibold">Board</h1>
-        <Link
-          href={onlyMine ? "/board" : "/board?mine=1"}
-          className={`rounded-full border px-3 py-1 text-sm ${
-            onlyMine ? "border-foreground font-medium" : "text-muted-foreground"
-          }`}
-        >
-          {onlyMine ? "✓ Only my turn" : "Only my turn"}
-        </Link>
-      </div>
+    <div className="space-y-6">
+      <PageHeader
+        title="Board"
+        description={`${cards.length} task${cards.length === 1 ? "" : "s"}${onlyMine ? " waiting on you" : ""}`}
+        actions={
+          <Link
+            href={onlyMine ? "/board" : "/board?mine=1"}
+            className={buttonVariants({ variant: onlyMine ? "default" : "outline" })}
+          >
+            {onlyMine ? "✓ Only my turn" : "Only my turn"}
+          </Link>
+        }
+      />
 
       <BoardColumns cards={cards} />
     </div>
