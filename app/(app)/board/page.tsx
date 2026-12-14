@@ -39,7 +39,8 @@ export default async function BoardPage({ searchParams }: Props) {
     .filter((card) => !onlyMine || card.myTurn);
 
   return (
-    <div className="space-y-6">
+    // On big screens the board fills exactly one screen (minus the page padding).
+    <div className="flex flex-col gap-6 xl:h-[calc(100dvh-3rem)] 2xl:h-[calc(100dvh-5rem)]">
       <PageHeader
         title="Board"
         description={`${cards.length} task${cards.length === 1 ? "" : "s"}${onlyMine ? " waiting on you" : ""}`}

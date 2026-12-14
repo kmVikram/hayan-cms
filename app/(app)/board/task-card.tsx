@@ -23,7 +23,8 @@ export function TaskCard({ task, myTurn, overdue, waitingOn, moves, saving, erro
   return (
     <article
       aria-busy={saving || undefined}
-      className={`space-y-3 rounded-md brutal-border bg-card p-3 text-sm ${
+      // Compact in narrow board columns; roomier once the column is 14rem+ wide.
+      className={`space-y-2 rounded-md brutal-border bg-card p-2.5 text-sm @[14rem]:space-y-3 @[14rem]:p-3 ${
         myTurn ? "brutal-shadow" : "brutal-shadow-sm"
       } ${saving ? "opacity-70" : ""}`}
     >
@@ -40,24 +41,28 @@ export function TaskCard({ task, myTurn, overdue, waitingOn, moves, saving, erro
         </div>
       )}
 
-      <h3 className="text-base leading-snug">
+      <h3 className="text-sm leading-snug break-words @[14rem]:text-base">
         <Link href={`/tasks/${task.id}`} className="underline-offset-4 hover:underline">
           {task.title}
         </Link>
       </h3>
 
       <dl className="space-y-1 text-xs">
-        <div className="flex gap-1">
+        <div className="flex flex-wrap gap-x-1">
           <dt className="sr-only">Type</dt>
           <dd className="font-medium">{CONTENT_TYPE_LABELS[task.contentType]}</dd>
+          {/* Narrow columns skip normal priorities; high priority always shows as a badge. */}
           {task.priority !== "high" && (
-            <dd className="text-muted-foreground">· {PRIORITY_LABELS[task.priority]} priority</dd>
+            <dd className="hidden text-muted-foreground @[14rem]:block">· {PRIORITY_LABELS[task.priority]} priority</dd>
           )}
         </div>
-        <div className="flex items-center gap-1">
-          <CalendarClock className="size-3.5" strokeWidth={2.25} aria-hidden />
+        <div className="flex items-center gap-1 whitespace-nowrap">
+          <CalendarClock className="size-3.5 shrink-0" strokeWidth={2.25} aria-hidden />
           <dt className="sr-only">Due</dt>
-          <dd className={overdue ? "font-bold" : undefined}>Due {task.dueDate}</dd>
+          <dd className={overdue ? "font-bold" : undefined}>
+            <span className="hidden @[14rem]:inline">Due </span>
+            {task.dueDate}
+          </dd>
         </div>
       </dl>
 

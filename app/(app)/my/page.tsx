@@ -67,7 +67,7 @@ function Section({ title, empty, cards }: { title: string; empty: string; cards:
       {cards.length === 0 ? (
         <EmptyState>{empty}</EmptyState>
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3 3xl:grid-cols-4">
+        <div className="@container grid gap-4 sm:grid-cols-2 xl:grid-cols-3 3xl:grid-cols-4">
           {cards.map((card) => (
             <MovableCard key={card.task.id} {...card} />
           ))}

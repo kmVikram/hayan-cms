@@ -16,7 +16,8 @@ export function CardMoves({ moves, onMove }: Props) {
         <Button
           key={move.id}
           size="sm"
-          className="flex-1"
+          // Long labels wrap instead of overflowing a narrow column.
+          className="h-auto min-h-9 flex-1 py-1.5 leading-tight whitespace-normal"
           variant={move.tone === "primary" ? "default" : "outline"}
           onClick={() => onMove(move)}
         >
