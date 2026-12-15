@@ -4,3 +4,16 @@ runConfig:
   # Keep one server always running so nobody waits ~3s for a cold start.
   # This is billed even when the app is idle.
   minInstances: 1
+
+# Sign-in codes are emailed from a Gmail account. Both values are stored in Secret
+# Manager, so a deploy stops if one is missing instead of going live with no way to
+# sign in:
+#   firebase apphosting:secrets:set GMAIL_USER
+#   firebase apphosting:secrets:set GMAIL_APP_PASSWORD
+env:
+  - variable: GMAIL_USER
+    secret: GMAIL_USER
+    availability: [RUNTIME]
+  - variable: GMAIL_APP_PASSWORD
+    secret: GMAIL_APP_PASSWORD
+    availability: [RUNTIME]

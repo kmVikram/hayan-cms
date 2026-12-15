@@ -5,6 +5,7 @@ import { refresh } from "next/cache";
 import { FieldValue } from "firebase-admin/firestore";
 import { adminAuth, adminDb } from "@/lib/firebase/admin";
 import { requireRole } from "@/lib/auth/session";
+import { forgetDevices } from "@/lib/auth/trusted-devices";
 import { ROLES, ROLE_LABELS, type Role } from "@/lib/auth/roles";
 
 export type ActionResult =
@@ -86,6 +87,8 @@ export async function setMemberDisabled(uid: string, disabled: boolean): Promise
     if (disabled) {
       // Ends every session they have, on every device.
       await adminAuth.revokeRefreshTokens(uid);
+      // If they're enabled again later, they start with an emailed code.
+      await forgetDevices(uid);
     }
   } catch {
     return { ok: false, error: "This member no longer exists." };

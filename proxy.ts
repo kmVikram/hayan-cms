@@ -1,10 +1,15 @@
 // proxy.ts (project root, next to package.json)
 import { NextResponse, type NextRequest } from "next/server";
 import { SESSION_COOKIE } from "@/lib/auth/constants";
+import { safeNextPath } from "@/lib/auth/next-path";
 
 export function proxy(request: NextRequest) {
   if (!request.cookies.has(SESSION_COOKIE)) {
-    return NextResponse.redirect(new URL("/login", request.url));
+    const login = new URL("/login", request.url);
+    // Remember where they were going, e.g. a task link someone shared.
+    const next = safeNextPath(request.nextUrl.pathname + request.nextUrl.search);
+    if (next) login.searchParams.set("next", next);
+    return NextResponse.redirect(login);
   }
   return NextResponse.next();
 }
